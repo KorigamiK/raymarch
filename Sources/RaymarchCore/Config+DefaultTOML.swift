@@ -8,6 +8,9 @@ extension Config {
     # Global shortcut that shows/hides the launcher.
     hotkey = "alt+space"
 
+    # Search and launch applications only. Skip commands, extensions, scripts and links.
+    apps_only = false
+
     # Start Raymarch when you log in. Applies to the installed app (make install), not make run.
     launch_at_login = true
     # Apply changes to this file as soon as it is saved, also while the launcher is open.

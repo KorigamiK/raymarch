@@ -1,10 +1,15 @@
 import AppKit
 import RaymarchCore
+#if RAYMARCH_VAULT
 import VaultKit
 
 // A browser started this program as the host of the passwords extension (its origin is the argument):
 // pass its messages to the running Raymarch and exit. No app starts.
 if NativeHost.isCall(CommandLine.arguments) { NativeHost.run() }
+#else
+// An existing browser registration must never start a second launcher.
+if CommandLine.arguments.dropFirst().first?.hasPrefix("chrome-extension://") == true { exit(1) }
+#endif
 
 let args = CommandLine.arguments.dropFirst()
 
@@ -54,11 +59,18 @@ if args.contains("--check") {
     do {
         let url = try ConfigLocation.ensureExists()
         let c = try Config.load(from: url)
-        let lua = LuaCommands(configURL: url)
-        try LuaPlugin.validate()
-        try lua.validate()
-        print("bundled Lua plugins: \(LuaPlugin.ids.count)")
-        for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
+        if c.appsOnly {
+            print("mode: apps only")
+        } else {
+            #if !RAYMARCH_VAULT
+            print("passwords: unavailable (built without Vault)")
+            #endif
+            let lua = LuaCommands(configURL: url)
+            try LuaPlugin.validate()
+            try lua.validate()
+            print("bundled Lua plugins: \(LuaPlugin.ids.count)")
+            for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
+        }
         print("config ok: \(url.path)")
         print("hotkey: \(c.hotkey)")
         let apps = AppIndex.scan(paths: c.search.paths, maxDepth: c.search.maxDepth)

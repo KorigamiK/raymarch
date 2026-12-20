@@ -1,6 +1,21 @@
 # Raymarch
 
-## Install
+## Minimal app picker
+
+Build this branch [from source](#development). For a picker that only searches
+installed apps, set `apps_only = true` at the top of
+`${XDG_CONFIG_HOME:-$HOME/.config}/raymarch/config.toml`, before any table headers.
+Press **⌥Space**, type an app name, then press **Return**.
+
+App aliases, app hotkeys and usage ranking still work. The picker skips extensions,
+scripts, command hotkeys, shortcut imports and web links. Set `apps_only = false`
+to restore the usual launcher with your existing extension settings.
+
+The [compact example](examples/apps-only.toml) opens as a single search field,
+expands to fit the results and remembers the last query. **Esc** clears the
+query, then closes the picker when the field is empty.
+
+## Install the upstream release
 
 On an Apple silicon Mac with macOS 13 or later, run:
 
@@ -205,14 +220,30 @@ input out of shell commands such as `os.execute`.
 
 ## Development
 
+Use the macOS Command Line Tools with Swift Testing, or Xcode. From the root of
+the checkout, create a worktree for your change.
+
 ```sh
-git clone --recurse-submodules https://github.com/SylvanFranklin/raymarch.git
-cd raymarch
-make run
+git worktree add -b dev/launcher .worktrees/launcher HEAD
+cd .worktrees/launcher
+make setup
+make test
+make check
 ```
+
+`make setup` fetches the pinned Lua library used by the shared application build.
+Transcription is a separate download. Without the optional [Vault submodule](https://github.com/SylvanFranklin/raymarch-vault),
+local builds omit the `passwords:*` commands, browser autofill and Vault-specific
+tests. If you have access, run `git submodule update --init -- Vault` in your
+worktree before testing. The upstream release script requires Vault.
+
+Commit your changes on the branch before running `make install`. It updates local
+`main` and starts `~/Applications/Raymarch.app`. Quit any copy started with
+`make run` first so only the installed app handles the launcher shortcut.
 
 | Command | Use |
 | --- | --- |
+| `make build`, `make run` | Build the release executable or run it in the foreground. |
 | `make check` | Validate the config and print its path. |
 | `make test`, `make bench` | Run tests or measure launcher performance on your Mac. |
 | `make install` | Integrate the current branch into local `main`, build, install, and restart. |
