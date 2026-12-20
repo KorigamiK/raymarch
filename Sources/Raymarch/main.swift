@@ -54,11 +54,15 @@ if args.contains("--check") {
     do {
         let url = try ConfigLocation.ensureExists()
         let c = try Config.load(from: url)
-        let lua = LuaCommands(configURL: url)
-        try LuaPlugin.validate()
-        try lua.validate()
-        print("bundled Lua plugins: \(LuaPlugin.ids.count)")
-        for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
+        if c.appsOnly {
+            print("mode: apps only")
+        } else {
+            let lua = LuaCommands(configURL: url)
+            try LuaPlugin.validate()
+            try lua.validate()
+            print("bundled Lua plugins: \(LuaPlugin.ids.count)")
+            for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
+        }
         print("config ok: \(url.path)")
         print("hotkey: \(c.hotkey)")
         let apps = AppIndex.scan(paths: c.search.paths, maxDepth: c.search.maxDepth)

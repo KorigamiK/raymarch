@@ -48,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let colorPicker = ColorPicker()
     var colorHotKey: HotKey?
     var usage = UsageStats()
-    var links = (try? SavedLinks.load(from: SavedLinks.storeURL)) ?? SavedLinks()
+    lazy var links = (try? SavedLinks.load(from: SavedLinks.storeURL)) ?? SavedLinks()
     /// search.link_favicons: the icons of the saved links' sites.
     let linkIcons = LinkIcons()
     /// Global hotkeys set for individual apps and commands ([hotkeys.apps], [hotkeys.commands]).

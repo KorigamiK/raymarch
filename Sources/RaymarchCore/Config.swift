@@ -26,6 +26,7 @@ public struct RGBA: Equatable {
 public struct Config {
 
     public var hotkey: KeyCombo
+    public var appsOnly: Bool
     /// Register the installed app as a login item; ignored when not running from an .app bundle.
     public var launchAtLogin: Bool
     /// Apply changes to the config file as soon as it is saved, also while the launcher is open.
@@ -119,6 +120,7 @@ public struct Config {
         func num(_ k: String) throws -> Double { try get("appearance", k, \.double) }
 
         hotkey = try KeyCombo(parsing: try get(nil, "hotkey", \.string))
+        appsOnly = try get(nil, "apps_only", \.bool)
         launchAtLogin = try get(nil, "launch_at_login", \.bool)
         liveReload = try get(nil, "live_reload", \.bool)
         closeOnFocusLoss = try get(nil, "close_on_focus_loss", \.bool)
@@ -270,6 +272,15 @@ public struct Config {
         commandAliases = try aliasTable("commands")
         appShortcuts = Swift.Dictionary(try stringTable("apps", "shortcuts").map { ($0.key.lowercased(), $0.value) },
                                         uniquingKeysWith: { a, _ in a })
+        if appsOnly {
+            // Keep application shortcuts, but don't reserve keys for unavailable commands.
+            commandHotkeys = [:]
+            launcherHotkeys = [:]
+            colorPicker.hotkey = nil
+            keybinds.toggleAgents = []
+            shortcutImports = []
+            search.linkFavicons = false
+        }
     }
 }
 

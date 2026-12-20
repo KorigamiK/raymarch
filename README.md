@@ -75,6 +75,18 @@ To group web links under one command, add a table under `[link_groups]`. The exa
 "Build status" = "https://ci.example.com"
 ```
 
+### Apps only
+
+Set `apps_only = true` at the top of `config.toml`, before any table headers,
+to search just installed applications. App aliases, app hotkeys and usage
+ranking still work. Raymarch skips extensions, web links, scripts, command
+shortcuts and shortcut imports. Set `apps_only = false` to restore your
+existing settings.
+
+The [compact example](examples/apps-only.toml) opens as a single search field
+and expands as you type. Return opens the selected app. Escape clears the
+query and closes the picker when the field is empty.
+
 ### Lua plugins
 
 Raymarch ships with Lua and [23 built-in modules](plugins/). To add your own
