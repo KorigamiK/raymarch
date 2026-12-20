@@ -72,7 +72,7 @@ if args.contains("--check") {
             for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
         }
         print("config ok: \(url.path)")
-        print("hotkey: \(c.hotkey)")
+        print("hotkey: \(c.hotkey?.description ?? "off")")
         let apps = AppIndex.scan(paths: c.search.paths, maxDepth: c.search.maxDepth)
         print("apps indexed: \(apps.count)")
         let shortcuts = ShortcutImport.resolve(ShortcutImport.load(paths: c.shortcutImports), manual: c.appShortcuts,

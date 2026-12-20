@@ -5,10 +5,11 @@ extension Config {
     public static let defaultTOML = """
     # Raymarch configuration. Any key left out falls back to the default shown here.
 
-    # Global shortcut that shows/hides the launcher.
+    # Global shortcut that shows/hides the launcher. Set to "" for an external binding.
     hotkey = "alt+space"
 
     # Search and launch applications only. Skip commands, extensions, scripts and links.
+    # In this mode only the launcher itself can have a global shortcut.
     apps_only = false
 
     # Start Raymarch when you log in. Applies to the installed app (make install), not make run.
@@ -112,7 +113,8 @@ extension Config {
     # with clear = ["escape"], back = ["escape"] makes escape clear first only in the root search.
     back = []
     actions = ["cmd+k"]      # menu of actions for the selected item; in the menu it closes it, and typing goes to the search bar again
-    set_hotkey = ["cmd+h"]   # record a global hotkey for the selected app or command, skipping the menu
+    launcher_shortcut = ["cmd+,"] # edit the launcher shortcut in apps-only mode
+    set_hotkey = ["cmd+h"]   # record a global hotkey for the selected item in the full launcher
     bury = ["cmd+b"]         # hide the selected app or command from the root search (Actions > Bury); raymarch:dredge brings it back
     quit = ["cmd+q"]         # quit the selected app if it is running
     force_quit = ["cmd+f"]   # force quit a running app, or ask before sending SIGKILL in macos:procs and macos:ports
@@ -145,7 +147,7 @@ extension Config {
     # On a command: disable it (Actions > Disable). Its id goes into disabled under [commands].
     disable_command = ["cmd+d"]
 
-    # Global hotkeys for apps (by name) and commands (by id). Set them from the launcher with
+    # Global hotkeys for apps (by name) and commands (by id) in the full launcher. Set them with
     # Actions > Set Hotkey or set_hotkey; Raymarch writes them here.
     [hotkeys.apps]
 

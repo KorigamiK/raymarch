@@ -4,6 +4,7 @@ import RaymarchCore
 /// A system-wide hotkey via Carbon, which needs no accessibility permission.
 @MainActor
 final class HotKey {
+    let combo: KeyCombo
     private var ref: EventHotKeyRef?
     private let id: UInt32
     private static var actions: [UInt32: () -> Void] = [:]
@@ -18,6 +19,7 @@ final class HotKey {
 
     /// `release` runs when the key is let go after a press that ran `action`.
     init?(combo: KeyCombo, release: (() -> Void)? = nil, action: @escaping () -> Void) {
+        self.combo = combo
         HotKey.installHandler()
         id = HotKey.nextID
         HotKey.nextID += 1

@@ -7,9 +7,23 @@ installed apps, set `apps_only = true` at the top of
 `${XDG_CONFIG_HOME:-$HOME/.config}/raymarch/config.toml`, before any table headers.
 Press **⌥Space**, type an app name, then press **Return**.
 
-App aliases, app hotkeys and usage ranking still work. The picker skips extensions,
-scripts, command hotkeys, shortcut imports and web links. Set `apps_only = false`
-to restore the usual launcher with your existing extension settings.
+App aliases and usage ranking still work. The picker skips extensions, scripts,
+web links, shortcut hints and all app and command hotkeys. Set `apps_only = false`
+to restore the full launcher and its existing bindings.
+
+The only global shortcut in this mode opens and closes Raymarch. To change it,
+press **⌘,** in the search field, type a combination such as `cmd+d` and press
+**Return**. **Esc** goes back. This edits the top-level `hotkey` in the config.
+To change the local key that opens this setting, put
+`launcher_shortcut = ["ctrl+,"]` under `[keybinds]`.
+
+To let a window manager own the shortcut, set `hotkey = ""` or clear the
+shortcut field and press **Return**. Bind the following command to start the
+installed app or toggle its existing window.
+
+```sh
+open -g "$HOME/Applications/Raymarch.app" --args --show
+```
 
 The [compact example](examples/apps-only.toml) opens as a single search field,
 expands to fit the results and remembers the last query. **Esc** clears the

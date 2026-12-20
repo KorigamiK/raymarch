@@ -67,6 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.onSetHotkey = { [unowned self] in setHotkey($1, for: $0) }
         panel.onRemoveHotkey = { [unowned self] in setHotkey(nil, for: $0) }
         panel.onLauncherHotkey = { [unowned self] combo in
+            if panel.mode.name == "apps", config.keybinds.launcherShortcut.contains(combo) {
+                presentLauncherShortcut()
+                return true
+            }
             guard let id = config.launcherHotkeys.first(where: { $0.value == combo })?.key,
                   let command = commands.first(where: { $0.id == id }) else { return false }
             recordLaunch("command:" + id)
@@ -112,6 +116,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             snapshot(to: CommandLine.arguments[i + 1])
         }
         if CommandLine.arguments.contains("--bench") { bench() }
+    }
+
+    /// An external binding can reopen the installed app without starting a second process.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard panel != nil, config.hotkey == nil else { return true }
+        toggleLauncher()
+        return false
     }
 
     /// True during `prewarm`: the search it runs is for a hidden panel.

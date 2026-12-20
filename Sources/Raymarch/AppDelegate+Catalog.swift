@@ -193,7 +193,7 @@ extension AppDelegate {
                              shortcut: shortcut?.symbols ?? appShortcuts[entry.path]?.keys,
                              // A suggested shortcut is marked with the icon of the app that defines it.
                              shortcutBadge: shortcut == nil ? appShortcuts[entry.path].flatMap { badgePath($0.source) } : nil,
-                             hotkeyTarget: .app(entry.name), restoresFocus: false,
+                             hotkeyTarget: config.appsOnly ? nil : .app(entry.name), restoresFocus: false,
                              quit: { Self.control(entry, $0) },
                              isRunning: { RunningApps.shared.isRunning(entry.path) }) { [unowned self] in
                 NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: entry.path),

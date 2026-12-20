@@ -2,6 +2,69 @@ import AppKit
 import RaymarchCore
 
 extension AppDelegate {
+    // MARK: Launcher shortcut
+
+    func toggleLauncher() {
+        // The shortcut closes any open mode, or refocuses a panel left open in the background.
+        if panel.lostFocus { panel.refocus() }
+        else if panel.isVisible { panel.dismiss() }
+        else { toggle(appsMode, named: "apps", query: rootQuery) }
+    }
+
+    private func launcherHotKey(_ combo: KeyCombo) -> HotKey? {
+        HotKey(combo: combo) { [weak self] in self?.toggleLauncher() }
+    }
+
+    /// A single setting in the picker, independent of the selected app and of the settings extension.
+    func presentLauncherShortcut() {
+        let query = panel.query
+        let back = { [unowned self] in panel.present(appsMode, query: query) }
+        var failure: String?
+        let editor = PanelMode(name: "launcher-shortcut", placeholder: "Launcher shortcut, e.g. cmd+d") { [unowned self] text in
+            func message(_ title: String) -> PanelResults {
+                PanelResults([PanelItem(title: title, symbol: "keyboard", keepsOpen: true) {}])
+            }
+            if let error = failure {
+                failure = nil
+                return message(error)
+            }
+            let value = text.trimmingCharacters(in: .whitespaces)
+            let combo = try? KeyCombo(parsing: value)
+            if !value.isEmpty {
+                guard let combo, !combo.modifiers.isEmpty || combo.isFunctionKey else {
+                    return message("Type a shortcut like cmd+d or alt+space")
+                }
+            }
+            let current = config.hotkey == combo && hotKey?.combo == combo
+            let title: String
+            if current { title = combo == nil ? "Launcher shortcut is off" : "Launcher shortcut" }
+            else { title = combo == nil ? "Turn off launcher shortcut" : "Save launcher shortcut" }
+            let row = PanelItem(title: title, symbol: "keyboard", shortcut: combo?.symbols, keepsOpen: true) { [unowned self] in
+                if !current, let error = saveLauncherShortcut(combo) {
+                    failure = error
+                    return panel.requery()
+                }
+                back()
+            }
+            return PanelResults([row])
+        } onClose: { back() }
+        panel.present(editor, query: config.hotkey?.description ?? "")
+    }
+
+    private func saveLauncherShortcut(_ combo: KeyCombo?) -> String? {
+        // Keep the old registration until the new one and the config write both succeed.
+        let previous = hotKey
+        if let combo {
+            guard let replacement = launcherHotKey(combo) else { return "Shortcut unavailable. Try another combination." }
+            hotKey = replacement
+        }
+        let error = editConfig { text in
+            text = ConfigWriter.set(text, table: nil, key: "hotkey", literal: ConfigWriter.quote(combo?.description ?? ""))
+        }
+        if error != nil { hotKey = previous }
+        return error
+    }
+
     // MARK: Item hotkeys
 
     /// The hotkey set for an app (matched by name, ignoring case) or a command.
@@ -17,7 +80,7 @@ extension AppDelegate {
     func setHotkey(_ combo: KeyCombo?, for target: HotkeyTarget) -> String {
         let label = label(target)
         if let combo {
-            let reserved = [config.hotkey] + [config.colorPicker.hotkey].compactMap { $0 }
+            let reserved = [config.hotkey, config.colorPicker.hotkey].compactMap { $0 }
             if reserved.contains(combo) { return "\(combo.symbols.joined()) is already a Raymarch shortcut" }
         }
         if let error = editConfig({ text in
@@ -87,16 +150,12 @@ extension AppDelegate {
     }
 
     func registerHotKey() {
+        if hotKey?.combo != config.hotkey { hotKey = nil }
         registerItemHotKeys()
-        hotKey = nil
-        hotKey = HotKey(combo: config.hotkey) { [weak self] in
-            guard let self else { return }
-            // The main shortcut always closes an open panel, whatever it is showing.
-            // With close_on_focus_loss off, an open panel without focus gets it back first.
-            if panel.lostFocus { panel.refocus() }
-            else if panel.isVisible { panel.dismiss() } else { toggle(appsMode, named: "apps", query: rootQuery) }
+        if let combo = config.hotkey, hotKey == nil {
+            hotKey = launcherHotKey(combo)
+            if hotKey == nil { NSLog("raymarch: could not register hotkey \(combo)") }
         }
-        if hotKey == nil { NSLog("raymarch: could not register hotkey \(config.hotkey)") }
         colorHotKey = nil
         if let combo = config.colorPicker.hotkey {
             colorHotKey = HotKey(combo: combo) { [weak self] in
@@ -111,6 +170,7 @@ extension AppDelegate {
     /// Reminder shortcuts that should close the panel: ones with a modifier (so typing a query never
     /// matches) that aren't Raymarch's own hotkeys.
     var reminderCombos: Set<KeyCombo> {
+        guard !config.appsOnly else { return [] }
         let own: Set<KeyCombo> = [config.hotkey, config.colorPicker.hotkey].compactMap { $0 }.reduce(into: []) { $0.insert($1) }
         return Set(appShortcuts.values.compactMap { ShortcutImport.combo(forKeys: $0.keys) })
             .filter { !$0.modifiers.isEmpty && !own.contains($0) }
@@ -152,7 +212,7 @@ extension AppDelegate {
                 Bundle(path: $0)?.bundleIdentifier
             }
             await MainActor.run {
-                if shortcuts != self.appShortcuts {
+                if !self.config.appsOnly, shortcuts != self.appShortcuts {
                     self.appShortcuts = shortcuts
                     if found == self.apps {
                         if self.panel.isVisible { if self.panel.mode.name == "apps" { self.panel.requery() } } else { self.prewarm() }

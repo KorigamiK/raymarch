@@ -1,4 +1,5 @@
 apps_only = true
+# Use "" if a window manager opens Raymarch.
 hotkey = "alt+space"
 launch_at_login = false
 
@@ -14,6 +15,7 @@ eye = false
 footer = false
 
 [keybinds]
+launcher_shortcut = ["cmd+,"]
 clear = ["escape"]
 back = ["escape"]
 

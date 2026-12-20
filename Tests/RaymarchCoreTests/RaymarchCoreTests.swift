@@ -47,7 +47,7 @@ import Testing
         width = 800
         background = "#000000"
         """)
-        #expect(c.hotkey.modifiers == [.command, .shift])
+        #expect(c.hotkey?.modifiers == [.command, .shift])
         #expect(c.appearance.width == 800)
         #expect(c.appearance.background.a == 1)
         #expect(c.appearance.fontSize == 16) // untouched default
