@@ -43,7 +43,7 @@ extension LauncherPanel {
         let target = NSRect(x: -20000, y: -20000, width: config.appearance.width, height: max(1, frame.height))
         if target != frame { setFrame(target, display: false) }
         if actions && !results.isEmpty { overlay = .actions }
-        if record, let item = results.first, let target = item.hotkeyTarget {
+        if record, !config.keybinds.setHotkey.isEmpty, let item = results.first, let target = item.hotkeyTarget {
             overlay = .recording(target, title: item.title)
             recordingHint = "Press a shortcut"
         }
@@ -71,7 +71,7 @@ extension LauncherPanel {
     }
 
     func recordSelected() {
-        guard selected < results.count else { return }
+        guard !config.keybinds.setHotkey.isEmpty, selected < results.count else { return }
         let item = results[selected]
         guard let target = item.hotkeyTarget else { showStatus("\(item.title) can't have a hotkey"); return }
         startRecording(target, title: item.title)

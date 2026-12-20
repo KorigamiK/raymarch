@@ -83,7 +83,7 @@ extension Config {
         public var back: [KeyCombo]
         /// Open the actions menu for the selected item.
         public var actions: [KeyCombo]
-        /// Edit the launcher's own shortcut from the apps-only search field.
+        /// Edit the launcher's own shortcut from the root search field.
         public var launcherShortcut: [KeyCombo]
         /// Skip the menu and record a hotkey for the selected item.
         public var setHotkey: [KeyCombo]

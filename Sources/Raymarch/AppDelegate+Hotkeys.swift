@@ -120,7 +120,7 @@ extension AppDelegate {
         itemHotKeys = []
     }
 
-    private func registerItemHotKeys() {
+    func registerItemHotKeys() {
         itemHotKeys = []
         for (name, combo) in config.appHotkeys {
             let hk = HotKey(combo: combo) { [weak self] in
@@ -137,8 +137,9 @@ extension AppDelegate {
             if let hk { itemHotKeys.append(hk) } else { NSLog("raymarch: could not register hotkey \(combo) for \(name)") }
         }
         for (id, combo) in config.commandHotkeys {
-            let release = commands.first(where: { $0.id == id })?.release
-            let hk = HotKey(combo: combo, release: release) { [weak self] in
+            // Default bindings can refer to disabled extensions or unavailable commands.
+            guard let target = commands.first(where: { $0.id == id }) else { continue }
+            let hk = HotKey(combo: combo, release: target.release) { [weak self] in
                 guard let self, let command = commands.first(where: { $0.id == id }) else { return }
                 recordLaunch("command:" + id)
                 if runWithTyped(command) { return }
@@ -170,7 +171,6 @@ extension AppDelegate {
     /// Reminder shortcuts that should close the panel: ones with a modifier (so typing a query never
     /// matches) that aren't Raymarch's own hotkeys.
     var reminderCombos: Set<KeyCombo> {
-        guard !config.appsOnly else { return [] }
         let own: Set<KeyCombo> = [config.hotkey, config.colorPicker.hotkey].compactMap { $0 }.reduce(into: []) { $0.insert($1) }
         return Set(appShortcuts.values.compactMap { ShortcutImport.combo(forKeys: $0.keys) })
             .filter { !$0.modifiers.isEmpty && !own.contains($0) }
@@ -212,7 +212,7 @@ extension AppDelegate {
                 Bundle(path: $0)?.bundleIdentifier
             }
             await MainActor.run {
-                if !self.config.appsOnly, shortcuts != self.appShortcuts {
+                if shortcuts != self.appShortcuts {
                     self.appShortcuts = shortcuts
                     if found == self.apps {
                         if self.panel.isVisible { if self.panel.mode.name == "apps" { self.panel.requery() } } else { self.prewarm() }

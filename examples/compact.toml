@@ -1,0 +1,42 @@
+# Use "" if a window manager opens Raymarch.
+hotkey = "alt+space"
+launch_at_login = false
+
+[search]
+expanded = false
+keep_query = true
+link_favicons = false
+
+[appearance]
+width = 600
+height = 338
+accent = "#73a8e5"
+eye = false
+footer = false
+
+[keybinds]
+launcher_shortcut = ["cmd+,"]
+set_hotkey = []
+disable_command = []
+clear = ["escape"]
+back = ["escape"]
+
+# Keep the launcher shortcut independent of optional extensions.
+[hotkeys.commands]
+"clipboard:history" = ""
+"transcribe:record" = ""
+"transcribe:paste_last" = ""
+"downloads:show_last_media" = ""
+
+[apps]
+import = []
+
+# Leave commands that require Homebrew or an external coding agent out of search.
+[commands]
+disabled = ["raymarch:self_update", "ai:self_modify", "ai:close_self_modify"]
+
+[extensions.brew]
+enabled = false
+
+[extensions.clipboard]
+enabled = false

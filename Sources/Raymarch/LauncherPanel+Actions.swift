@@ -193,9 +193,11 @@ extension LauncherPanel {
             })
         }
         if let target = item.hotkeyTarget, !footerOnly || item.quit == nil {
-            entries.append(MenuEntry(title: "Set Hotkey", keys: config.keybinds.setHotkey.first?.symbols ?? []) {
-                [unowned self] in startRecording(target, title: item.title)
-            })
+            if let key = config.keybinds.setHotkey.first {
+                entries.append(MenuEntry(title: "Set Hotkey", keys: key.symbols) {
+                    [unowned self] in startRecording(target, title: item.title)
+                })
+            }
             if !footerOnly, hotkeyFor(target) != nil {
                 entries.append(MenuEntry(title: "Remove Hotkey", keys: []) { [unowned self] in
                     overlay = .none

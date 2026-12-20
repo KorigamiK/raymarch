@@ -3,13 +3,6 @@ import RaymarchCore
 
 extension AppDelegate {
     func applyExtensions() {
-        if config.appsOnly {
-            activeExtensions.forEach { $0.disable() }
-            activeExtensions = []
-            luaLoad?.cancel()
-            luaScripts = [:]
-            return
-        }
         activeExtensions = allExtensions.filter { ext in
             let id = type(of: ext).id
             guard let settings = config.extensions[id], settings.enabled else { return false }
@@ -21,20 +14,14 @@ extension AppDelegate {
 
     /// Re-reads the config even if the file looks unchanged, and applies it.
     func reloadNow() {
+        reloadLua()
         configModified = nil
         if reloadConfig() { applyConfig() }
-        reloadLua()
         rescan()
         if panel.isVisible { panel.reloadResults() }
     }
 
     func applyConfig() {
-        if config.appsOnly != panel.config.appsOnly {
-            // A live switch can leave a command open or its actions cached in the panel.
-            panel.clearSensitiveState(replacingWith: appsMode)
-            appShortcuts = [:]
-            appsDirty = true
-        }
         panel.apply(config: config)
         LoginItem.sync(enabled: config.launchAtLogin)
         AgentRows.typedLast = config.search.agentsLast
@@ -59,16 +46,15 @@ extension AppDelegate {
         guard configWatcher?.paths != paths else { return }
         configWatcher = DirectoryWatcher(paths: paths, latency: 0.1) { [weak self] in
             guard let self else { return }
-            let changed = reloadConfig()
             reloadLua()
-            guard changed else { return }
+            guard reloadConfig() else { return }
             applyConfig()
             if panel.isVisible { panel.reloadResults() }
         }
     }
 
     func reloadLua() {
-        guard !config.appsOnly, let configURL else { return }
+        guard let configURL else { return }
         luaLoad?.cancel()
         luaLoad = Task { [weak self] in
             let loaded = await Task.detached(priority: .utility) { LuaCommands(configURL: configURL) }.value
@@ -77,6 +63,8 @@ extension AppDelegate {
             guard luaScripts != loaded.scripts else { return }
             luaScripts = loaded.scripts
             catalogStore = nil
+            // Discovery completes after startup. Added and removed scripts can change which keys we own.
+            if !panel.isRecordingHotkey { registerItemHotKeys() }
             if panel.isVisible { panel.reloadResults() }
         }
     }

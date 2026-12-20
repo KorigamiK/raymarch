@@ -27,7 +27,6 @@ public struct Config {
 
     /// Nil leaves opening the launcher to an external binding.
     public var hotkey: KeyCombo?
-    public var appsOnly: Bool
     /// Register the installed app as a login item; ignored when not running from an .app bundle.
     public var launchAtLogin: Bool
     /// Apply changes to the config file as soon as it is saved, also while the launcher is open.
@@ -122,7 +121,6 @@ public struct Config {
 
         let launcherKey = try get(nil, "hotkey", \.string)
         hotkey = launcherKey.isEmpty ? nil : try KeyCombo(parsing: launcherKey)
-        appsOnly = try get(nil, "apps_only", \.bool)
         launchAtLogin = try get(nil, "launch_at_login", \.bool)
         liveReload = try get(nil, "live_reload", \.bool)
         closeOnFocusLoss = try get(nil, "close_on_focus_loss", \.bool)
@@ -193,8 +191,8 @@ public struct Config {
             clear: try combos("clear"),
             back: try combos("back"),
             actions: try combos("actions"),
-            launcherShortcut: appsOnly ? try combos("launcher_shortcut") : [],
-            setHotkey: appsOnly ? [] : try combos("set_hotkey"),
+            launcherShortcut: try combos("launcher_shortcut"),
+            setHotkey: try combos("set_hotkey"),
             quit: try combos("quit"),
             forceQuit: try combos("force_quit"),
             restart: try combos("restart"),
@@ -217,7 +215,7 @@ public struct Config {
         func hotkeys(_ key: String) throws -> [String: KeyCombo] {
             try stringTable("hotkeys", key).filter { !$0.value.isEmpty }.mapValues(KeyCombo.init(parsing:))
         }
-        let colorHotkey = appsOnly ? "" : try get("color_picker", "hotkey", \.string)
+        let colorHotkey = try get("color_picker", "hotkey", \.string)
         let formatName = try get("color_picker", "format", \.string)
         guard let format = ColorFormat(rawValue: formatName.lowercased()) else {
             throw ConfigError("color_picker.format must be hex, rgb or hsl, not '\(formatName)'")
@@ -246,11 +244,10 @@ public struct Config {
         buriedCommands = try commandIDs("buried", "commands")
         scripts = try ScriptCommand.parse(root["scripts"])
         linkGroups = try LinkGroup.parse(root["link_groups"])
-        // Ignore even stale key names in sections the picker never uses.
-        appHotkeys = appsOnly ? [:] : try hotkeys("apps")
-        commandHotkeys = appsOnly ? [:] : try hotkeys("commands")
-        launcherHotkeys = appsOnly ? [:] : try hotkeys("launcher")
-        shortcutImports = appsOnly ? [] : try strings("apps", "import")
+        appHotkeys = try hotkeys("apps")
+        commandHotkeys = try hotkeys("commands")
+        launcherHotkeys = try hotkeys("launcher")
+        shortcutImports = try strings("apps", "import")
         var exts: [String: ExtensionSettings] = [:]
         for (id, value) in root["extensions"]?.table ?? [:] {
             guard let table = value.table else { throw ConfigError("'extensions.\(id)' must be a table") }
@@ -274,14 +271,8 @@ public struct Config {
         }
         appAliases = try aliasTable("apps")
         commandAliases = try aliasTable("commands")
-        if appsOnly {
-            appShortcuts = [:]
-            keybinds.toggleAgents = []
-            search.linkFavicons = false
-        } else {
-            appShortcuts = Swift.Dictionary(try stringTable("apps", "shortcuts").map { ($0.key.lowercased(), $0.value) },
-                                            uniquingKeysWith: { a, _ in a })
-        }
+        appShortcuts = Swift.Dictionary(try stringTable("apps", "shortcuts").map { ($0.key.lowercased(), $0.value) },
+                                        uniquingKeysWith: { a, _ in a })
     }
 }
 

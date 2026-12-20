@@ -59,18 +59,14 @@ if args.contains("--check") {
     do {
         let url = try ConfigLocation.ensureExists()
         let c = try Config.load(from: url)
-        if c.appsOnly {
-            print("mode: apps only")
-        } else {
-            #if !RAYMARCH_VAULT
-            print("passwords: unavailable (built without Vault)")
-            #endif
-            let lua = LuaCommands(configURL: url)
-            try LuaPlugin.validate()
-            try lua.validate()
-            print("bundled Lua plugins: \(LuaPlugin.ids.count)")
-            for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
-        }
+        #if !RAYMARCH_VAULT
+        print("passwords: unavailable (built without Vault)")
+        #endif
+        let lua = LuaCommands(configURL: url)
+        try LuaPlugin.validate()
+        try lua.validate()
+        print("bundled Lua plugins: \(LuaPlugin.ids.count)")
+        for id in lua.scripts.keys.sorted() { print(ScriptCommand.commandID(id)) }
         print("config ok: \(url.path)")
         print("hotkey: \(c.hotkey?.description ?? "off")")
         let apps = AppIndex.scan(paths: c.search.paths, maxDepth: c.search.maxDepth)

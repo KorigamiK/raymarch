@@ -1,21 +1,29 @@
 # Raymarch
 
-## Minimal app picker
+## Compact launcher
 
-Build this branch [from source](#development). For a picker that only searches
-installed apps, set `apps_only = true` at the top of
-`${XDG_CONFIG_HOME:-$HOME/.config}/raymarch/config.toml`, before any table headers.
-Press **⌥Space**, type an app name, then press **Return**.
+[Build this fork from source](#development). Raymarch bundles Lua and runs
+without Vault, a transcriber, Homebrew or a window manager. The
+[compact example](examples/compact.toml) keeps application search, Spotlight
+file results, calculations, links, scripts and settings in a single search field.
+Use it as a starting point for
+`${XDG_CONFIG_HOME:-$HOME/.config}/raymarch/config.toml`.
 
-App aliases and usage ranking still work. The picker skips extensions, scripts,
-web links, shortcut hints and all app and command hotkeys. Set `apps_only = false`
-to restore the full launcher and its existing bindings.
+Press **⌥Space**, type an app name or `23 * 47`, and press **Return**.
+Search for `raymarch:extensions` to choose individual integrations.
+The example turns off clipboard history, login startup, shortcut imports,
+favicon downloads and commands that need Homebrew or a coding agent.
 
-The only global shortcut in this mode opens and closes Raymarch. To change it,
-press **⌘,** in the search field, type a combination such as `cmd+d` and press
-**Return**. **Esc** goes back. This edits the top-level `hotkey` in the config.
-To change the local key that opens this setting, put
+Press **⌘,** in the search field to edit the launcher shortcut. Type a
+combination such as `cmd+d` and press **Return** to save the top-level
+`hotkey`. **Esc** goes back. To change the key that opens the editor, put
 `launcher_shortcut = ["ctrl+,"]` under `[keybinds]`.
+
+The example leaves just the launcher shortcut active. `set_hotkey = []`
+hides the item shortcut recorder. Existing `[hotkeys.apps]` and
+`[hotkeys.commands]` bindings are independent of the recorder. Remove
+unwanted bindings or set their values to `""` to override defaults.
+Commands only register shortcuts while available.
 
 To let a window manager own the shortcut, set `hotkey = ""` or clear the
 shortcut field and press **Return**. Bind the following command to start the
@@ -24,10 +32,6 @@ installed app or toggle its existing window.
 ```sh
 open -g "$HOME/Applications/Raymarch.app" --args --show
 ```
-
-The [compact example](examples/apps-only.toml) opens as a single search field,
-expands to fit the results and remembers the last query. **Esc** clears the
-query, then closes the picker when the field is empty.
 
 ## Install the upstream release
 

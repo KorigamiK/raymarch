@@ -7,7 +7,6 @@ extension AppDelegate {
     /// `--clipboard` makes `--show` and `--snapshot` open clipboard history instead of apps, and
     /// `--pick-icon` the icon styles.
     var startMode: PanelMode {
-        if config.appsOnly { return appsMode }
         if CommandLine.arguments.contains("--pick-icon") { return raymarch.iconMode }
         // For looking at the views that ask a question in the launcher, and at raymarch:usage.
         if CommandLine.arguments.contains("--usage") { return raymarch.usageMode }
@@ -34,7 +33,6 @@ extension AppDelegate {
     // MARK: Commands
 
     var commands: [Command] {
-        if config.appsOnly { return [] }
         // Registration and dispatch both look up commands by ID. Build their closures
         // once per extension configuration / Lua reload, including buried hotkey targets.
         if let cachedCommands { return cachedCommands }
