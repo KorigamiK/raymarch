@@ -315,6 +315,9 @@ extension Config {
     # Copies marked as concealed (e.g. by password managers) are never recorded.
     [extensions.clipboard]
     enabled = true
+    # false = only capture the current item when opening clipboard history.
+    # Copies replaced before history opens are missed.
+    background_capture = true
     max_items = 200
     # Keep history across restarts, in $XDG_DATA_HOME/raymarch/clipboard.json (~/.local/share by default).
     persist = true

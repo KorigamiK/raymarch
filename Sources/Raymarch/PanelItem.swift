@@ -189,6 +189,8 @@ struct PanelMode {
     var staysOpen = false
     /// Target cell size in points. Set it to show a grid instead of a list or detail pane.
     var gridCellSize: (() -> Double)? = nil
+    /// Runs once before the initial search on presentation, never for previews or prewarming.
+    var onOpen: (() -> Void)? = nil
     /// Stops work when the panel is hidden or switches to another mode.
     var onLeave: (() -> Void)? = nil
     /// Requires a fresh key press for a confirmation.

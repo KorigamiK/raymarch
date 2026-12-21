@@ -18,7 +18,7 @@ final class ClipboardExtension: LauncherExtension {
 
     init(host: ExtensionHost) {
         self.host = host
-        monitor.onThumbnail = { host.refresh("clipboard") }
+        monitor.onRefresh = { host.refresh("clipboard") }
     }
 
     func apply(_ s: ExtensionSettings) throws {
@@ -33,7 +33,6 @@ final class ClipboardExtension: LauncherExtension {
 
     var commands: [Command] {
         [Command(id: "history") { [unowned self] in
-            monitor.retryPersistenceIfNeeded()
             host.present(mode, "")
          },
          Command(id: "typewrite") { [unowned self] in typewrite() }]
@@ -97,7 +96,7 @@ final class ClipboardExtension: LauncherExtension {
                     if paste { host.paste() }
                 }
             }
-        }, onClose: host.backToRoot, showsDetail: true)
+        }, onClose: host.backToRoot, showsDetail: true, onOpen: monitor.prepareForHistory)
     }
 
     private static let copiedFormat: DateFormatter = {
@@ -111,7 +110,7 @@ final class ClipboardExtension: LauncherExtension {
     private func detail(_ entry: ClipEntry) -> PanelDetail {
         let preview: PanelDetail.Preview = entry.image.map { .image(monitor.imageURL($0), decrypt: monitor.imageDecryptor()) } ?? .text(entry.text)
         var info = entry.information
-        info.append(("Copied", Self.copiedFormat.string(from: entry.date), nil))
+        info.append(("Captured", Self.copiedFormat.string(from: entry.date), nil))
         return PanelDetail(id: entry.identity + "\u{1}" + entry.date.description, preview: preview, information: info)
     }
 }

@@ -348,6 +348,7 @@ public struct ClipboardHistory: Sendable {
 
 /// [extensions.clipboard], read by the clipboard extension.
 public struct ClipboardSettings: Equatable {
+    public var backgroundCapture: Bool
     public var maxItems: Int
     public var persist: Bool
     public var paste: Bool
@@ -356,6 +357,7 @@ public struct ClipboardSettings: Equatable {
     public var typewriteDelay: Int
 
     public init(_ s: ExtensionSettings) throws {
+        backgroundCapture = try s.bool("background_capture")
         maxItems = max(1, try s.int("max_items"))
         persist = try s.bool("persist")
         paste = try s.bool("paste")

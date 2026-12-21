@@ -24,6 +24,7 @@ extension LauncherPanel {
     func present(_ mode: PanelMode, query: String = "", selectQuery: Bool = true) {
         if isVisible { self.mode.onLeave?() }
         self.mode = mode
+        mode.onOpen?()
         chooseInput()
         setPlaceholder()
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main

@@ -108,6 +108,22 @@ To group web links under one command, add a table under `[link_groups]`. The exa
 "Build status" = "https://ci.example.com"
 ```
 
+### Clipboard capture on demand
+
+To keep history without a background timer, set these keys in the existing
+clipboard section of your config.
+
+```toml
+[extensions.clipboard]
+enabled = true
+background_capture = false
+```
+
+Opening `clipboard:history` checks the current item once. Copy A, B and C
+between visits and only C is available to add. Filtering the list leaves
+the clipboard alone. Existing history and the `persist` setting are preserved.
+The default `background_capture = true` checks for changes every half second.
+
 ### Lua plugins
 
 Raymarch ships with Lua and [23 built-in modules](plugins/). To add your own

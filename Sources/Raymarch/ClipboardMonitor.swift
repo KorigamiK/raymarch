@@ -14,18 +14,19 @@ private final class TIFFProvider: NSObject, NSPasteboardItemDataProvider {
     }
 }
 
-/// Polls the general pasteboard for new text and images and keeps the history (and its files) up to date.
+/// Captures text and images from the general pasteboard in the background or when history opens.
 @MainActor
 final class ClipboardMonitor {
     private(set) var history = ClipboardHistory(limit: 1)
     private var persist = false
     private var timer: Timer?
-    private var lastChange = NSPasteboard.general.changeCount
+    private var captureOnOpen = false
+    private var lastChange: Int?
     /// Row-sized thumbnails by image file, kept so each row finds the same image again.
     private var thumbnails: [String: NSImage] = [:]
     private var thumbnailsAsked: Set<String> = []
-    /// A thumbnail that was asked for is ready.
-    var onThumbnail: () -> Void = {}
+    /// An image or its thumbnail is ready for the open history panel.
+    var onRefresh: () -> Void = {}
     /// Kept while its image is on the pasteboard.
     private var tiffProvider: TIFFProvider?
     /// Cached 256-bit key from the login keychain, used to encrypt persisted history and images.
@@ -81,7 +82,7 @@ final class ClipboardMonitor {
 
     /// Starts (or stops, when `c` is nil) watching the pasteboard with these settings.
     func apply(_ c: ClipboardSettings?) {
-        guard let c else { stop(); return }
+        guard let c else { stop(); captureOnOpen = false; return }
         let wasPersisting = persist
         persist = c.persist
         history.limit = c.maxItems
@@ -98,14 +99,23 @@ final class ClipboardMonitor {
                 try? FileManager.default.removeItem(at: ClipboardHistory.imageFolder(persist: true))
             }
         }
-        start()
+        if c.backgroundCapture {
+            captureOnOpen = false
+            start()
+        } else {
+            stop()
+            if !captureOnOpen { lastChange = nil }
+            captureOnOpen = true
+        }
     }
 
-    /// Retries loading persisted history when persistence is enabled but previously failed (e.g. keychain locked).
-    func retryPersistenceIfNeeded() {
-        guard persist && !persistenceReady else { return }
-        keyFailedAt = nil
-        _ = tryEnablePersistence(maxItems: history.limit)
+    /// Called once on entry, before rendering the first row. Filtering never reads the clipboard.
+    func prepareForHistory() {
+        if persist && !persistenceReady {
+            keyFailedAt = nil
+            _ = tryEnablePersistence(maxItems: history.limit)
+        }
+        if captureOnOpen { poll() }
     }
 
     /// Loads persisted history with the keychain key, migrates legacy plaintext images, and encrypts
@@ -157,11 +167,13 @@ final class ClipboardMonitor {
 
     private func poll() {
         let pb = NSPasteboard.general
-        guard pb.changeCount != lastChange else { return }
-        lastChange = pb.changeCount
+        let change = pb.changeCount
+        guard change != lastChange else { return }
+        lastChange = change
         let types = Set((pb.types ?? []).map(\.rawValue))
         guard ClipboardHistory.allowsPasteboardTypes(types) else { return }
-        let front = NSWorkspace.shared.frontmostApplication
+        // At history-open time the frontmost app may be unrelated to the original copy.
+        let front = captureOnOpen ? nil : NSWorkspace.shared.frontmostApplication
         let source = front?.localizedName, sourcePath = front?.bundleURL?.path
         // An image on its own (a screenshot, "Copy Image"); copied files also carry their icon as an image.
         let isFile = types.contains(NSPasteboard.PasteboardType.fileURL.rawValue)
@@ -207,7 +219,10 @@ final class ClipboardMonitor {
                     let activeKey = (self.persist && self.persistenceReady) ? self.key() : nil
                     ClipboardHistory.moveImages([name], from: folder, to: activeFolder, encryptingWith: activeKey)
                 }
-                if self.history.add(ClipEntry(image: image, date: date, source: source, sourcePath: sourcePath)) { self.save() }
+                if self.history.add(ClipEntry(image: image, date: date, source: source, sourcePath: sourcePath)) {
+                    self.save()
+                    if self.captureOnOpen { self.onRefresh() }
+                }
             }
         }
     }
@@ -234,7 +249,7 @@ final class ClipboardMonitor {
     }
 
     /// A small version of an entry's image for its row. Making one reads the whole image (70 ms for a
-    /// large one), so it is made off the main thread: nil until it is ready, then `onThumbnail` runs.
+    /// large one), so it is made off the main thread: nil until it is ready, then `onRefresh` runs.
     func thumbnail(_ image: ClipImage, points: CGFloat) -> NSImage? {
         if let hit = thumbnails[image.file] { return hit }
         // One that is being made, or could not be made, is not started again.
@@ -250,7 +265,7 @@ final class ClipboardMonitor {
                 if self.thumbnails.count > 512 { self.thumbnails = [:]; self.thumbnailsAsked = [] }
                 self.thumbnails[file] = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
                 self.thumbnailsAsked.remove(file)
-                self.onThumbnail()
+                self.onRefresh()
             }
         }
         return nil
