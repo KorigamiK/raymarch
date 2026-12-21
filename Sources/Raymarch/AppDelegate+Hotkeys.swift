@@ -108,6 +108,7 @@ extension AppDelegate {
     /// A command's hotkey with text typed in the root search: the command takes that text, if it can.
     func runWithTyped(_ command: Command) -> Bool {
         guard panel.isVisible, panel.mode.name == AgentRows.rootMode, let withText = command.withText else { return false }
+        guard config.search.shellCommand(for: panel.query) == nil else { return false }
         let typed = panel.query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return false }
         withText(typed)

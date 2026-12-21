@@ -91,6 +91,10 @@ extension AppDelegate {
 
     var appsMode: PanelMode {
         PanelMode(name: "apps", placeholder: config.appearance.placeholder) { [unowned self] q in
+            // Keep shell input out of the catalog, file search and extension queries.
+            if let line = config.search.shellCommand(for: q) {
+                return scriptCommands.shellResults(line)
+            }
             let catalog = catalog(at: Date())
             let blank = Self.isBlank(q)
             var found = blank ? (config.search.expanded ? catalog.unfiltered : []) : catalog.index.rank(q, boost: catalog.boosts)

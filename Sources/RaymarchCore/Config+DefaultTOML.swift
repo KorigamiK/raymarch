@@ -40,6 +40,9 @@ extension Config {
     # true = the root search opens with the text it had when the launcher closed, selected,
     # so typing replaces it; false = it opens empty.
     keep_query = false
+    # Set to "!" to run a shell command from the root search on Return, e.g. !pwd.
+    # Empty disables shell input. Commands run as your user in your home directory.
+    shell_prefix = ""
     # true = a saved link can have an alias. Type the alias, a space, then the address (`gh github.com`)
     # and press save_link to save the link with the alias. On a saved link, set_alias takes an alias. Type the
     # alias to find the link; with exactly the alias typed, the link is first, so Enter opens it.

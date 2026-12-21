@@ -23,6 +23,32 @@ final class ScriptCommands {
         self.paste = paste
     }
 
+    func shellResults(_ line: String) -> PanelResults {
+        guard !line.contains("\0"), !line.contains(where: \.isNewline) else {
+            return PanelResults([PanelItem(title: "Enter a single line", symbol: "terminal", keepsOpen: true) {}])
+        }
+        guard let start = line.firstIndex(where: { !$0.isWhitespace }) else {
+            return PanelResults([PanelItem(title: "Type a shell command", symbol: "terminal", keepsOpen: true) {}])
+        }
+        let command = String(line[start...])
+        let row = PanelItem(title: command, symbol: "terminal", kind: ItemKind(label: "Run in ~", standalone: true),
+                            keepsOpen: true, launchTitle: "Run") { [unowned self] in
+            let result = Run()
+            showOutput(result, title: "shell command", symbol: "terminal")
+            Task {
+                switch await ScriptRunner.runShell(command) {
+                case .success(let output):
+                    result.lines = ScriptRunner.outputLines(output)
+                case .failure(let problem):
+                    result.lines = [problem.message] + ScriptRunner.outputLines(problem.stderr)
+                }
+                // A slow command finishing after Escape must never reopen the panel.
+                host.refresh(result.mode)
+            }
+        }
+        return PanelResults([row])
+    }
+
     func command(_ id: String, _ script: ScriptCommand) -> Command {
         var command = Command(id: ScriptCommand.commandID(id), customTitle: script.name,
                               keepsOpen: script.argument != nil || script.confirm || script.output == .show || script.isList,
@@ -197,7 +223,7 @@ final class ScriptCommands {
             }
             let shown = query.isEmpty ? lines : lines.filter { $0.localizedCaseInsensitiveContains(query) }
             return PanelResults(count: shown.count) { i in Self.copyRow(shown[i], symbol: symbol) }
-        }, onClose: host.backToRoot), "")
+        }, onClose: host.backToRoot, allowsLaunchRepeat: false), "")
     }
 
     private func fail(_ script: ScriptCommand, _ message: String, stderr: String = "") {

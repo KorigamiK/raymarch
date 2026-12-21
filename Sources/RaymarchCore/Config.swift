@@ -140,11 +140,15 @@ public struct Config {
             agentsLast: try get("search", "agents_last", \.bool),
             agentFolder: try get("search", "agent_folder", \.int),
             keepQuery: try get("search", "keep_query", \.bool),
+            shellPrefix: try get("search", "shell_prefix", \.string),
             linkAliases: try get("search", "link_aliases", \.bool),
             linkFavicons: try get("search", "link_favicons", \.bool),
             anyWordOrder: try get("search", "any_word_order", \.bool),
             fallbacks: try commandIDs("search", "fallbacks")
         )
+        guard !search.shellPrefix.contains(where: { $0.isWhitespace || $0.isNewline || $0 == "\0" }) else {
+            throw ConfigError("search.shell_prefix cannot contain whitespace or null characters")
+        }
         appearance = Appearance(
             width: try num("width"),
             height: try num("height"),

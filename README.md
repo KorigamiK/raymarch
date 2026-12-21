@@ -108,6 +108,19 @@ To group web links under one command, add a table under `[link_groups]`. The exa
 "Build status" = "https://ci.example.com"
 ```
 
+### Shell commands from the search field
+
+Set `shell_prefix = "!"` under `[search]` to enable this feature. The default
+empty string disables it. Type `!pwd` or `!git -C ~/project status --short`
+and press **Return** on the Run row. Type to filter the output, press
+**Return** to copy a line, or use **Esc** to go back.
+
+The prefix reserves the query for the shell. Typing never runs the command,
+and `keep_query` skips shell input. Run only commands you trust. They execute
+with your account's permissions in your home directory, without interactive
+input. Use a terminal for prompts or long jobs. Commands have a 30-second
+timeout, and leaving the output view does not cancel them.
+
 ### Clipboard capture on demand
 
 To keep history without a background timer, set these keys in the existing

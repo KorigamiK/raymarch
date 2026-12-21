@@ -27,9 +27,13 @@ public struct ScriptCommand: Equatable, Sendable {
     public let confirm: Bool
     public var isList: Bool { output == .items || output == .search }
     var lua: LuaCommands.Module? = nil
+    /// Direct shell input is already shell source, including any literal {query}.
+    var isShellInput = false
 
     /// Quotes the expansion as one shell word. The query itself stays out of the shell source.
-    var shellCommand: String { run.replacingOccurrences(of: "{query}", with: "\"${RAYMARCH_QUERY}\"") }
+    var shellCommand: String {
+        isShellInput ? run : run.replacingOccurrences(of: "{query}", with: "\"${RAYMARCH_QUERY}\"")
+    }
 
     static func parse(_ value: TOMLValue?) throws -> [String: ScriptCommand] {
         guard let value else { return [:] }

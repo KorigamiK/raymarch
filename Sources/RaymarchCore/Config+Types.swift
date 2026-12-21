@@ -14,6 +14,12 @@ extension Config {
         public var agentFolder: Int
         /// The root search opens with the text it had when the launcher closed.
         public var keepQuery: Bool
+        /// A nonempty prefix reserves the root query for an explicit shell command.
+        public var shellPrefix: String
+        public func shellCommand(for query: String) -> String? {
+            guard !shellPrefix.isEmpty, query.hasPrefix(shellPrefix) else { return nil }
+            return String(query.dropFirst(shellPrefix.count))
+        }
         /// Saved links can have aliases: `alias address` saves one, and the alias finds the link.
         public var linkAliases: Bool
         /// Saved links show the icon of their site (its favicon), fetched when the link is saved.

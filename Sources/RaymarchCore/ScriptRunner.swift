@@ -7,6 +7,12 @@ public enum ScriptRunner {
         public var stderr = ""
     }
 
+    public static func runShell(_ line: String) async -> Result<String, Failure> {
+        let script = ScriptCommand(name: "Shell", run: line, symbol: "terminal", argument: nil, output: .show,
+                                   cwd: nil, timeout: 30, confirm: false, isShellInput: true)
+        return await run(script, query: "")
+    }
+
     public static func run(_ script: ScriptCommand, query: String) async -> Result<String, Failure> {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
@@ -65,26 +71,39 @@ public enum ScriptRunner {
 
         do {
             let stdout = script.output == .silent ? nil : try Capture()
-            let stderr = try Capture()
+            let stderr: Capture
+            if script.isShellInput, let stdout { stderr = stdout }
+            else { stderr = try Capture() }
             process.standardOutput = stdout?.writer ?? FileHandle.nullDevice
             process.standardError = stderr.writer
-            let exited = DispatchSemaphore(value: 0)
-            process.terminationHandler = { _ in exited.signal() }
+            let done = DispatchSemaphore(value: 0)
+            process.terminationHandler = { _ in done.signal() }
+            // Stop runaway shell output without a polling loop. Configured scripts keep their existing limits.
+            let watcher = script.isShellInput ? stdout?.watchSize(limit: 8 * 1024 * 1024, signal: done) : nil
+            defer { watcher?.cancel() }
             try process.run()
 
-            let timedOut = exited.wait(timeout: .now() + script.timeout) == .timedOut
-            if timedOut {
+            let timedOut = done.wait(timeout: .now() + script.timeout) == .timedOut
+            let tooLarge = watcher != nil && !timedOut && process.isRunning
+            if timedOut || tooLarge {
                 // Foundation gives the child its own process group on macOS. Stop its pipelines too.
                 let pid = process.processIdentifier
                 if kill(-pid, SIGKILL) != 0, process.isRunning { kill(pid, SIGKILL) }
                 process.waitUntilExit()
             }
 
+            if tooLarge { return .failure(Failure(message: "Shell output exceeded 8 MiB")) }
             if timedOut || process.terminationStatus != 0 {
                 let message = timedOut ? "Timed out after \(script.timeout.formatted()) seconds"
                     : process.terminationReason == .uncaughtSignal ? "Stopped by signal \(process.terminationStatus)"
                     : "Exit status \(process.terminationStatus)"
                 return .failure(Failure(message: message, stderr: (try? stderr.text(tail: 4096)) ?? ""))
+            }
+            if script.isShellInput, let stdout {
+                let limit: UInt64 = 256 * 1024
+                let truncated = try stdout.reader.seekToEnd() > limit
+                let output = try stdout.text(tail: limit)
+                return .success(truncated ? "Showing the last 256 KiB\n" + output : output)
             }
             return .success(try stdout?.text() ?? "")
         } catch {
@@ -127,6 +146,17 @@ public enum ScriptRunner {
             guard readFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
             reader = FileHandle(fileDescriptor: readFD, closeOnDealloc: true)
             _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
+        }
+
+        func watchSize(limit: Int64, signal: DispatchSemaphore) -> DispatchSourceFileSystemObject {
+            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: reader.fileDescriptor,
+                                                                   eventMask: .extend, queue: .global())
+            source.setEventHandler { [reader] in
+                var info = stat()
+                if fstat(reader.fileDescriptor, &info) == 0, info.st_size > limit { signal.signal() }
+            }
+            source.activate()
+            return source
         }
 
         func text(tail: UInt64? = nil) throws -> String {

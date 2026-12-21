@@ -93,7 +93,9 @@ extension LauncherPanel {
     /// (or dictation) continues there; pass false when focus is deliberately moving elsewhere.
     func dismiss(restoreFocus: Bool = true) {
         let wasVisible = isVisible
-        if wasVisible && mode.name == "apps" { keptQuery = query }
+        if wasVisible && mode.name == "apps" {
+            keptQuery = config.search.shellCommand(for: query) == nil ? query : ""
+        }
         if wasVisible { mode.onLeave?(); onVisibilityChange(false); watchApps(false) }
         if case .recording = overlay { onRecording(false) }
         overlay = .none
